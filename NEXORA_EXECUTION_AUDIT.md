@@ -42,6 +42,20 @@ La migration doit donc prévoir deux contextes explicitement séparés :
 
 Ne pas considérer un contrôle CORS, un identifiant envoyé par le navigateur ou une limite en mémoire d'une fonction serverless comme une authentification ou une protection anti-abus suffisante. Ne pas supprimer l'injection actuelle de clé avant que les routes serveur, la session publique protégée et les tests de non-régression soient déployés ensemble. La clé exposée doit être considérée comme compromise : la faire tourner côté fournisseur dès qu'une clé de remplacement peut être configurée uniquement dans les secrets du serveur.
 
+
+## 2.6 Jeton Google OAuth conservé dans le profil Firestore
+`src/pages/LoginPage.tsx` demande le scope Google Sheets puis enregistre `credential.accessToken` dans `users/{uid}.googleAccessToken`. Ce jeton ne doit pas être conservé dans un document de profil lisible par le client. Avant de maintenir la synchronisation Sheets en production, déplacer l'échange et le stockage du jeton vers un backend sécurisé, limiter les scopes au strict nécessaire, prévoir révocation/rotation et supprimer les anciens jetons après migration. Ne pas élargir les règles Firestore pour préserver cette pratique.
+
+## 2.7 Contrôle administrateur côté interface
+`src/components/ProtectedRoute.tsx` autorise actuellement l'interface admin à partir d'une comparaison d'adresse e-mail côté navigateur. Ce contrôle peut masquer une page mais ne constitue pas une autorisation de sécurité. Les routes serveur et opérations Firestore sensibles doivent vérifier un rôle attribué de manière fiable (custom claims ou registre admin inaccessible en lecture publique), côté serveur/règles. Ne pas accorder un rôle admin à partir d'une adresse envoyée par le navigateur.
+
+## 2.8 Portée des fichiers IA côté client
+`src/services/geminiService.ts` expose deux opérations IA : le chat Coach José et la génération d'annonces. La migration doit couvrir les deux chemins et rechercher tous les appels avant de retirer la dépendance navigateur. Le prompt Coach José et le flux public doivent rester fonctionnels pendant cette migration.
+
+## 2.9 SMS : numéro dédié Coach José et séparation multi-tenant
+Le numéro communiqué pour Coach José est réservé à ses propres communications. Il ne doit pas être inscrit en dur dans le dépôt, dans le bundle navigateur, ni utilisé comme expéditeur commun des entreprises clientes. La configuration future doit être privée côté serveur (variable/secrets), après vérification de la propriété du numéro, de la capacité réelle d'envoi SMS et de la compatibilité du fournisseur choisi. Chaque entreprise NEXORA devra connecter son propre expéditeur ou fournisseur lorsque le produit SMS multi-tenant sera activé. Aucun envoi ne doit partir sans base légale/consentement adapté, identification de l'expéditeur et mécanisme simple de désinscription. Aucun fournisseur SMS ni coût n'est actuellement confirmé.
+
+
 ## 3. Décision d'intégration OmniRoute
 
 OmniRoute désigne ici la passerelle IA open source Cheaper Inference / OmniRoute :
