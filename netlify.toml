@@ -1,0 +1,40 @@
+# NEXORA — Configuration de déploiement Netlify
+#
+# Ce fichier prépare le déploiement Netlify : sa présence ne déclenche aucun
+# déploiement tant que le dépôt n'est pas connecté à un site Netlify.
+#
+# Règles de sécurité :
+# - Les secrets (GEMINI_API_KEY, FIREBASE_API_KEY, etc.) se configurent
+#   UNIQUEMENT dans Netlify (Site configuration → Environment variables),
+#   jamais dans ce dépôt, jamais avec un préfixe VITE_.
+# - La commande de build ne doit exiger aucune variable d'environnement
+#   (les fonctions serveur seules exigent GEMINI_API_KEY au runtime).
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Fonctions serveur (api/chat.ts, api/announcement.ts).
+# Le dossier api/_lib (préfixe souligné) reste privé : il n'est pas déployé
+# comme fonction mais ses modules sont importables par les fonctions.
+[functions]
+  directory = "api"
+  node_bundler = "esbuild"
+
+# Routage des fonctions : /api/chat -> /.netlify/functions/chat
+# Doit être déclaré AVANT le repli SPA.
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+  force = true
+
+# Repli SPA (React Router) pour toutes les autres routes.
+# Sans "force" : les fichiers statiques réels (assets) restent servis en priorité.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
