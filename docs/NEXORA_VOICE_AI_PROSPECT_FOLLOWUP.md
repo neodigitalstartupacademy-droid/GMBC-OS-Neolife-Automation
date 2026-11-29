@@ -29,6 +29,33 @@ Ce module est transversal et multi-tenant. Les données, voix, scripts, numéros
 
 Pas de campagnes d'appels froids automatisées, de listes achetées, de numérotation massive, de dissimulation de l'identité, de contournement des refus ou de relances après opposition.
 
+## 3 bis. Canaux d'appel : téléphone et WhatsApp Business
+
+Le module doit proposer deux canaux distincts, activables séparément par chaque workspace :
+
+### A. Appel téléphonique classique (PSTN/mobile)
+
+- L'entreprise connecte un numéro téléphonique qu'elle possède ou qu'un fournisseur autorisé lui attribue.
+- Le prospect reçoit un appel ordinaire sur son téléphone, sans devoir ouvrir WhatsApp.
+- Le fournisseur de téléphonie gère l'acheminement, le numéro, les minutes, les événements d'appel et, si disponible, le transfert vers un conseiller.
+- Le numéro, le pays, les coûts par minute et les règles locales doivent être validés avant activation.
+
+### B. Appel WhatsApp Business
+
+- L'entreprise connecte son compte et son numéro via l'intégration officielle Meta/WhatsApp Business Platform, avec les permissions et le parcours d'autorisation applicables.
+- L'appel passe par WhatsApp ; il ne doit pas être présenté comme un appel mobile classique.
+- L'éligibilité dépend des capacités d'appel officiellement ouvertes au compte, du pays, du type d'appel, des autorisations Meta et du fournisseur technique retenu.
+- Ne jamais supposer que tout numéro WhatsApp Business ou tout pays est automatiquement éligible. Vérifier les prérequis et les restrictions avant d'afficher le canal comme activable.
+- Si l'appel WhatsApp n'est pas disponible, proposer le rappel téléphonique classique uniquement si l'entreprise l'a configuré et si le prospect a consenti à ce canal.
+
+### Règles communes
+
+- Le prospect choisit ou accepte explicitement le canal de rappel ; consentir à WhatsApp ne vaut pas automatiquement consentement à un appel téléphonique classique, et inversement.
+- Conserver le canal, la preuve et la portée du consentement dans le CRM.
+- Les deux canaux utilisent le même moteur d'éligibilité, les mêmes règles d'opposition, les mêmes plafonds et le même historique CRM, mais des connecteurs techniques séparés.
+- L'interface NEXORA affiche séparément le statut de connexion, la disponibilité et le coût estimé de chaque canal.
+- Ne pas basculer automatiquement d'un canal à l'autre après un échec sans autorisation couvrant explicitement le canal de remplacement.
+
 ## 4. Architecture proposée
 
 CRM / fiche prospect
