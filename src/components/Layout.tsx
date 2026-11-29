@@ -34,7 +34,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navigation = [
     { name: 'Accueil', href: '/', icon: Rocket },
     { name: 'Coach José', href: 'https://gmbcoreos.com/s/coachjose', icon: MessageSquare, external: true },
-    { name: 'Catalogue', href: '/catalog', icon: ShoppingBag },
+    { name: 'Catalogue NeoLife', href: '/catalog', icon: ShoppingBag },
     ...(user ? [
       { name: 'Tableau de bord', href: '/dashboard', icon: LayoutDashboard },
       { name: 'Profil', href: '/profile', icon: User }
@@ -338,8 +338,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <span>NEXORA</span>
               </div>
               <p className="text-xs leading-relaxed text-slate-400">
-                Global MLM Business Core Optimization System.<br />
-                Des assistants IA et des outils numériques au service des professionnels.
+                Une plateforme pour concevoir et piloter des assistants IA adaptés à votre activité.
               </p>
             </div>
             <div>
