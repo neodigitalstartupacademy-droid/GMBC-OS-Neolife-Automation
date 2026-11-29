@@ -93,7 +93,7 @@ Aucun travail n'a été supprimé ; `main` n'a pas été modifiée ; les branche
 ### 2.3 Problèmes techniques
 
 1. **Absence de `netlify.toml`** (avant cette livraison) : routes React en 404 au rafraîchissement (pas de repli SPA) et fonctions `/api/*` non routées. → Corrigé dans cette livraison.
-2. **CI limitée à une seule branche**. → Corrigé dans cette livraison.
+2. **CI limitée à une seule branche** (`audit/gmbc-os-phase-1`). L'extension à `nexora/development` est bloquée par une protection GitHub : une application GitHub ne peut pas modifier les fichiers `.github/workflows/*` sans la permission dédiée `workflows`. Ajout manuel d'une ligne requis (voir §6) ; en attendant, la validation de n'importe quelle branche reste déclenchable manuellement via `workflow_dispatch` (onglet Actions → « NEXORA branch validation » → Run workflow).
 3. **Aucun test automatisé** : pas de tests unitaires, pas de tests de règles Firestore (émulateur), pas de tests de parcours (chat public, admin, isolation multi-tenant).
 4. **Bundle monolithique de 1,55 Mo** (gzip 420 Ko) sans découpage de code — à optimiser en phase 8.
 5. **Base Firestore non par défaut** (`ai-studio-99f1bf64-caaf-48fd-8c0c-60553e755617`) : doit être explicitement préservée dans toute configuration serveur (déjà correctement gérée dans `verify-admin.ts` avec valeurs par défaut).
@@ -158,7 +158,8 @@ Aucun travail n'a été supprimé ; `main` n'a pas été modifiée ; les branche
 **Phase 1 — Audit et stabilisation (en cours, cette livraison)**
 - Audit complet des 4 branches + vérification expérimentale du build. ✔
 - Création de `nexora/development`. ✔
-- `netlify.toml` (repli SPA + routage `/api/*` + fonctions `api/`) et élargissement de la CI. ✔
+- `netlify.toml` (repli SPA + routage `/api/*` + fonctions `api/`). ✔
+- Élargissement de la CI à `nexora/development` : action manuelle à une ligne requise (voir §6), l'automatisation étant bloquée par la permission `workflows` de l'application GitHub.
 - Suite à faire : purge des `googleAccessToken` dans Firestore, rotation de la clé Gemini, déploiement manuel initial des règles durcies + tests d'émulateur, README NEXORA.
 
 **Phase 2 — Sécurité et architecture multi-organisations**
@@ -218,5 +219,6 @@ Aucun travail n'a été supprimé ; `main` n'a pas été modifiée ; les branche
 1. Audit intégral des 4 branches avec vérification expérimentale (installation, typage, build, inspection du bundle).
 2. Création de la branche **`nexora/development`** depuis `audit/gmbc-os-phase-1` (recommandée comme base : corrections de sécurité réelles, identité NEXORA, build vérifié).
 3. Commit de ce rapport d'audit sur la branche.
-4. Commit de **`netlify.toml`** (préparation du déploiement Netlify : repli SPA, routage des fonctions, Node 22, `esbuild`) et **élargissement de la CI** aux deux branches actives — sans déclencher aucun déploiement.
-5. Aucune modification de `main`, aucune fusion, aucune suppression de travail existant.
+4. Commit de **`netlify.toml`** (préparation du déploiement Netlify : repli SPA, routage des fonctions, Node 22, `esbuild`) — sans déclencher aucun déploiement.
+5. **Extension de la CI non réalisable par automatisation** : la protection GitHub des fichiers de workflow interdit à l'application de modifier `.github/workflows/*`. Action manuelle à une ligne : sur la branche `nexora/development`, ajouter `- nexora/development` sous `on.push.branches` dans `.github/workflows/nexora-validation.yml` (édition directe dans l'interface GitHub). En attendant, la validation de toute branche reste déclenchable manuellement via `workflow_dispatch`.
+6. Aucune modification de `main`, aucune fusion, aucune suppression de travail existant.
