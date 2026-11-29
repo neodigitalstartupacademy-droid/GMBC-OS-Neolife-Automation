@@ -62,10 +62,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xl font-black text-slate-900 leading-tight tracking-tighter">
-                    GMBC-OS
+                    NEXORA
                   </span>
                   <span className="text-[7px] font-bold text-blue-600 uppercase tracking-widest leading-none">
-                    NeoLife Optimizer
+                    Connect. Create. Grow.
                   </span>
                 </div>
               </Link>
@@ -335,18 +335,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div>
               <div className="flex items-center space-x-2 text-white mb-4 uppercase tracking-tighter font-black">
                 <Rocket className="w-6 h-6 text-blue-500" />
-                <span>GMBC-OS</span>
+                <span>NEXORA</span>
               </div>
               <p className="text-xs leading-relaxed text-slate-400">
                 Global MLM Business Core Optimization System.<br />
-                Propulser les distributeurs NeoLife grâce à l'automatisation intelligente.
+                Des assistants IA et des outils numériques au service des professionnels.
               </p>
             </div>
             <div>
               <h3 className="text-white font-black text-[10px] uppercase tracking-widest mb-4">Liens Rapides</h3>
               <ul className="space-y-2 text-[11px] font-bold uppercase tracking-tight">
                 <li><a href="https://gmbcoreos.com/s/coachjose" className="hover:text-blue-400">Coach José</a></li>
-                <li><a href="https://gmbcoreos.com" className="hover:text-blue-400">Portail GMBC-OS</a></li>
+                <li><a href="https://gmbcoreos.com" className="hover:text-blue-400">Espace historique GMBC-OS</a></li>
               </ul>
             </div>
             <div>
@@ -357,7 +357,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="border-t border-slate-800 mt-12 pt-8 text-center text-[10px] font-medium text-slate-500">
-            © {new Date().getFullYear()} GMBC-OS – Neo Digital System. Tous droits réservés.
+            © {new Date().getFullYear()} NEXORA — Powered by NDSA. Tous droits réservés.
           </div>
         </div>
       </footer>
