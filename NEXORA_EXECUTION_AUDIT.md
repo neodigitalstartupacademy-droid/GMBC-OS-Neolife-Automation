@@ -33,6 +33,15 @@ Les règles actuelles autorisent notamment la lecture d'un document utilisateur 
 ### 2.4 Pas de backend métier identifié
 Aucun backend métier/route API n'a été identifié dans l'arborescence auditée. Les opérations IA, abonnements, crédits, webhooks WhatsApp et paiements nécessitent un backend sécurisé et des secrets côté serveur.
 
+### 2.5 Préserver le chat public de Coach José pendant la migration
+Le parcours de chat commercial de `src/pages/ChatPage.tsx` peut être utilisé sans connexion Firebase obligatoire. Une API IA qui exigerait immédiatement un compte connecté interromprait ce parcours et pourrait casser l'acquisition de prospects.
+
+La migration doit donc prévoir deux contextes explicitement séparés :
+- visiteurs du chat public : session invitée contrôlée, preuve anti-abus côté serveur (App Check ou mécanisme équivalent), quotas/rate limits robustes et périmètre strictement limité au chatbot public ;
+- utilisateurs connectés : jeton Firebase vérifié côté serveur, workspace résolu côté serveur, entitlements, crédits et quotas vérifiés avant chaque appel.
+
+Ne pas considérer un contrôle CORS, un identifiant envoyé par le navigateur ou une limite en mémoire d'une fonction serverless comme une authentification ou une protection anti-abus suffisante. Ne pas supprimer l'injection actuelle de clé avant que les routes serveur, la session publique protégée et les tests de non-régression soient déployés ensemble. La clé exposée doit être considérée comme compromise : la faire tourner côté fournisseur dès qu'une clé de remplacement peut être configurée uniquement dans les secrets du serveur.
+
 ## 3. Décision d'intégration OmniRoute
 
 OmniRoute désigne ici la passerelle IA open source Cheaper Inference / OmniRoute :
@@ -85,12 +94,13 @@ Contraintes :
 ## 6. Plan d'implémentation, ordre obligatoire
 
 ### Phase A — sécurisation de la fondation
-- Déplacer les appels Gemini du navigateur vers un backend.
-- Introduire un adaptateur IA côté serveur compatible OmniRoute.
+- Définir et tester les deux modes d'accès IA : chat public invité protégé et espace connecté authentifié.
+- Créer les routes serveur Gemini/OmniRoute, avec vérification de jeton Firebase pour les espaces connectés et protection anti-abus adaptée au chat public.
+- Introduire l'adaptateur IA côté serveur compatible OmniRoute ; aucun secret fournisseur dans le bundle client.
 - Conserver Gemini/Coach José comme comportement métier et prompt dédié.
-- Mettre en place une authentification Firebase vérifiée côté serveur.
-- Corriger l'essai de sept jours et les contrôles d'abonnement côté serveur.
-- Réviser les règles Firestore et les permissions admin.
+- Ajouter les contrôles serveur d'abonnement et d'entitlements ; essai de sept jours mesuré depuis une date serveur fiable.
+- Réviser les règles Firestore et les permissions admin après inventaire des requêtes existantes.
+- Exécuter les tests de non-régression du chat public, du catalogue, du suivi des prospects et de l'espace connecté avant de retirer l'ancien chemin.
 
 ### Phase B — comptes et facturation
 - Modèle Workspace/Tenant et membres.
