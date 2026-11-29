@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
 import LandingPage from './pages/LandingPage';
+import NexoraLandingPage from './pages/NexoraLandingPage';
 import ChatPage from './pages/ChatPage';
 import DashboardPage from './pages/DashboardPage';
 import AdminPage from './pages/AdminPage';
@@ -19,7 +20,8 @@ export default function App() {
         <NotificationProvider>
           <Layout>
             <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<NexoraLandingPage />} />
+          <Route path="/legacy" element={<LandingPage />} />
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/login" element={<LoginPage />} />
