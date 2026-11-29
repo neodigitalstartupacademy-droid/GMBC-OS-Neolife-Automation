@@ -34,6 +34,21 @@ export default function LoginPage() {
         });
       }
 
+      const profile = userDoc.exists() ? userDoc.data() : {
+        referralCode: user.uid.slice(0, 8),
+        displayName: user.displayName || 'Utilisateur',
+        photoURL: user.photoURL,
+      };
+      const referralCode = typeof profile.referralCode === 'string' ? profile.referralCode : user.uid.slice(0, 8);
+      await setDoc(doc(db, 'referralCodes', referralCode), {
+        distributorId: user.uid,
+        referralCode,
+        displayName: profile.displayName || user.displayName || 'Utilisateur',
+        ...(profile.photoURL || user.photoURL ? { photoURL: profile.photoURL || user.photoURL } : {}),
+        ...(profile.subscriptionStatus ? { subscriptionStatus: profile.subscriptionStatus } : {}),
+        ...(profile.subscriptionEndDate ? { subscriptionEndDate: profile.subscriptionEndDate } : {}),
+      }, { merge: true });
+
       navigate('/dashboard');
     } catch (error) {
       console.error('Google sign-in failed:', error);
