@@ -43,3 +43,90 @@
     border-radius: 10px;
   }
 }
+
+/* ============================================================
+   SOCLE RESPONSIVE MOBILE — KONEX
+   Règles globales (toutes tailles) sans impact sur le design
+   desktop, + correctifs téléphones (max-width: 767px).
+   ============================================================ */
+
+/* --- Médias fluides : images / vidéos / embeds ne débordent jamais --- */
+img, video, canvas, svg, iframe, embed, object {
+  max-width: 100%;
+}
+img, video {
+  height: auto;
+}
+
+/* --- Les mots longs / URLs ne cassent plus la mise en page --- */
+body {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 767px) {
+  /* --- Texte de base lisible sur téléphone (>= 16px) --- */
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    font-size: 16px;
+    /* Aucun défilement horizontal sur mobile */
+    overflow-x: hidden;
+  }
+
+  /* --- Tableaux : défilement horizontal local au lieu de débordement --- */
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* --- Plancher de lisibilité des micro-textes Tailwind ---
+     7-9px -> 12px, 10-11px -> 13px, text-xs -> 14px, text-sm -> 16px.
+     Les titres et tailles >= base ne sont pas touchés. */
+  .text-\[7px\], .text-\[8px\], .text-\[9px\] {
+    font-size: 0.75rem;
+  }
+  .text-\[10px\], .text-\[11px\] {
+    font-size: 0.8125rem;
+  }
+  .text-xs {
+    font-size: 0.875rem;
+  }
+  .text-sm {
+    font-size: 1rem;
+  }
+
+  /* --- Cibles tactiles >= 44 x 44 px (boutons, liens cliquables,
+     champs) : s'applique aux éléments flex/inline-block, PAS aux liens
+     en ligne dans un paragraphe (min-height ne s'applique pas aux
+     boîtes inline) => design intact. --- */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  a[class] {
+    min-height: 44px;
+  }
+
+  /* --- Le panneau de notifications ne dépasse jamais l'écran --- */
+  .w-80 {
+    max-width: calc(100vw - 2rem);
+  }
+
+  /* --- Liens en ligne (footer) : cibles tactiles conformes aussi --- */
+  footer a[class] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
