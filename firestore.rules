@@ -93,6 +93,31 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+
+    // Public referral lookup exposes only a minimal, non-sensitive distributor card.
+    match /referralCodes/{referralCode} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() ||
+        (isOwner(request.resource.data.distributorId) &&
+          request.resource.data.keys().hasAll(['distributorId', 'referralCode', 'displayName']) &&
+          request.resource.data.keys().hasOnly([
+            'distributorId', 'referralCode', 'displayName', 'photoURL',
+            'subscriptionStatus', 'subscriptionEndDate'
+          ]) &&
+          request.resource.data.referralCode == referralCode &&
+          request.resource.data.distributorId is string &&
+          request.resource.data.displayName is string &&
+          request.resource.data.displayName.size() <= 160 &&
+          (!('photoURL' in request.resource.data) ||
+            (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 1024)) &&
+          (!('subscriptionStatus' in request.resource.data) ||
+            request.resource.data.subscriptionStatus in ['active', 'expired', 'trial']) &&
+          (!('subscriptionEndDate' in request.resource.data) ||
+            request.resource.data.subscriptionEndDate is string));
+      allow delete: if isAdmin();
+    }
+
     match /admins/{adminId} {
       // Only the signed-in administrator may read their own authorization marker.
       allow get: if isOwner(adminId);
