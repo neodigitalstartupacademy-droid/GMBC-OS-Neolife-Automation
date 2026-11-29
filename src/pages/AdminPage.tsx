@@ -347,7 +347,7 @@ export default function AdminPage() {
     activeSubs: users.filter(u => u.subscriptionStatus === 'active').length,
     totalLeads: leads.length,
     ambassadors: users.filter(u => u.isAmbassador).length,
-    conversionRate: leads.length > 0 ? ((leads.filter(l => l.status === 'qualified').length / leads.length) * 100).toFixed(1) : 0,
+    conversionRate: leads.length > 0 ? ((leads.filter(l => l.status === 'converted').length / leads.length) * 100).toFixed(1) : 0,
     growth: users.filter(u => {
       const createdDate = new Date(u.createdAt as any);
       const now = new Date();
