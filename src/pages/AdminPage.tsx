@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { collection, onSnapshot, query, orderBy, doc, deleteDoc, updateDoc, addDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, doc, deleteDoc, updateDoc, addDoc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { auth, db, storage, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuthState } from 'react-firebase-hooks/auth';
@@ -120,10 +120,21 @@ export default function AdminPage() {
       ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() 
       : new Date().toISOString();
     
-    await updateDoc(doc(db, 'users', id), { 
+    await updateDoc(doc(db, 'users', id), {
       subscriptionStatus: newStatus,
       subscriptionEndDate: endDate
     });
+    const targetUser = users.find(item => item.id === id);
+    if (targetUser?.referralCode) {
+      await setDoc(doc(db, 'referralCodes', targetUser.referralCode), {
+        distributorId: id,
+        referralCode: targetUser.referralCode,
+        displayName: targetUser.displayName || 'Distributeur',
+        ...(targetUser.photoURL ? { photoURL: targetUser.photoURL } : {}),
+        subscriptionStatus: newStatus,
+        subscriptionEndDate: endDate
+      }, { merge: true });
+    }
   };
 
   const toggleAmbassador = async (id: string, current: boolean) => {
