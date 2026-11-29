@@ -6,7 +6,7 @@ import { getCoachJoseResponse } from '../services/geminiService';
 import { useNotifications } from '../context/NotificationContext';
 import { ChatMessage, Lead, User } from '../types';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { collection, addDoc, serverTimestamp, query, where, getDocs, limit, doc, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { isSubscriptionActive } from '../lib/subscription';
 import { FOUNDER_CONFIG } from '../constants';
 import { speak, stopSpeaking } from '../lib/tts';
@@ -52,16 +52,21 @@ export default function ChatPage() {
       }
 
       try {
-        const q = query(collection(db, 'users'), where('referralCode', '==', refCode), limit(1));
-        const snap = await getDocs(q);
-        if (!snap.empty) {
-          const data = { id: snap.docs[0].id, ...snap.docs[0].data() } as User;
-          if (isSubscriptionActive(data)) {
-            setDistributor(data);
-          }
+        const referralSnap = await getDoc(doc(db, 'referralCodes', refCode));
+        if (referralSnap.exists()) {
+          const referral = referralSnap.data();
+          const data = {
+            id: referral.distributorId,
+            referralCode: referral.referralCode,
+            displayName: referral.displayName || 'Distributeur',
+            photoURL: referral.photoURL,
+            subscriptionStatus: referral.subscriptionStatus,
+            subscriptionEndDate: referral.subscriptionEndDate,
+          } as User;
+          if (isSubscriptionActive(data)) setDistributor(data);
         }
       } catch (error) {
-        handleFirestoreError(error, OperationType.GET, `users?referralCode=${refCode}`);
+        handleFirestoreError(error, OperationType.GET, `referralCodes/${refCode}`);
       } finally {
         setIsCheckingDistributor(false);
       }
