@@ -59,3 +59,18 @@ Les fichiers revus dans cette branche confirment les points suivants :
 ## Limites connues au moment de cette note
 
 Les accès GitHub permettent de créer et modifier une branche, mais les tentatives de création de projet Vercel et d'accès au domaine GMBC ont précédemment été refusées par Vercel avec HTTP 403. Aucun projet NEXORA n'a donc été créé et aucun déploiement n'a été lancé. Cette note ne prétend pas que les corrections applicatives sont déjà réalisées ou testées.
+
+## Travail réalisé sur la branche isolée
+
+- Le 29 novembre 2026, la lecture de la collection `admins` a été restreinte dans `firestore.rules` : un utilisateur authentifié ne peut désormais lire que le document d'administration portant son propre UID (`get`), et la lecture de liste est refusée. Le contrôle de présence utilisé par `isAdmin()` continue de s'appuyer sur `exists()` pour le document de l'appelant.
+- Vérification effectuée après commit : le bloc de règles enregistré sur la branche correspond au changement attendu.
+- Cette modification n'a pas été déployée sur Firebase. Aucun test automatisé de règles Firestore ni test de parcours navigateur n'a encore été exécuté. Elle reste donc une modification versionnée, pas une protection active en production.
+
+## Cartographie complémentaire confirmée
+
+- `AdminPage` vérifie l'accès en observant uniquement `admins/{uid}`, puis utilise des lectures globales sur `users`, `leads`, `products`, `promos` et `announcements` pour l'interface d'administration.
+- `ChatPage` crée des prospects de manière anonyme dans `leads` et retrouve le distributeur via une requête publique sur `users.referralCode`. Ces flux exigent une migration vers des documents publics de parrainage et un endpoint de création de prospects protégé avant de pouvoir fermer sans rupture les règles de lecture publique et de création anonyme.
+- `DashboardPage` et `ProfilePage` lisent le profil propre à l'utilisateur. Le tableau de bord lit les prospects du distributeur et met à jour les statuts/notes.
+- `LoginPage` demande encore le scope Google Sheets et stocke le jeton d'accès dans `users/{uid}`; `DashboardPage` le relit côté client pour appeler Google Sheets. Le retrait du jeton doit être coordonné avec un relais serveur, sinon la synchronisation existante serait cassée.
+- `AdminPage` et `ChatPage` utilisent encore Gemini via le service client. Le retrait de la clé du bundle doit être coordonné avec l'API IA serveur, la protection anti-abus du chat invité et des tests de non-régression.
+- La logique d'essai n'a pas de champ de fin d'essai établi dans le type `User` ni de preuve de migration des comptes existants. Il ne faut donc pas imposer une nouvelle date d'expiration avant d'avoir défini et migré les données.
