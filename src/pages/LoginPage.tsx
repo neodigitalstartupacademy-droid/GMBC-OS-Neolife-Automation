@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Rocket, Box } from 'lucide-react';
 
 export default function LoginPage() {
@@ -15,40 +15,28 @@ export default function LoginPage() {
     setIsLoading(true);
     setError('');
     const provider = new GoogleAuthProvider();
-    provider.addScope('https://www.googleapis.com/auth/spreadsheets');
-    
+
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      const accessToken = credential?.accessToken;
-
-      // Check if user exists in Firestore
       const userDocRef = doc(db, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
-      
+
       if (!userDoc.exists()) {
-        const initialUser = {
+        await setDoc(userDocRef, {
           id: user.uid,
           email: user.email,
-          displayName: user.displayName || 'Distributor',
+          displayName: user.displayName || 'Utilisateur',
           photoURL: user.photoURL,
           referralCode: user.uid.slice(0, 8),
           role: 'user',
           createdAt: new Date().toISOString(),
-          googleAccessToken: accessToken || '',
-        };
-        // Create initial profile
-        await setDoc(userDocRef, initialUser);
-      } else {
-        // Update token
-        await setDoc(userDocRef, {
-          googleAccessToken: accessToken || '',
-        }, { merge: true });
+        });
       }
 
       navigate('/dashboard');
     } catch (error) {
+      console.error('Google sign-in failed:', error);
       handleFirestoreError(error, OperationType.WRITE, 'users/login');
       setError('Échec de la connexion. Veuillez réessayer.');
     } finally {
@@ -66,23 +54,16 @@ export default function LoginPage() {
         <div className="w-20 h-20 rounded-2xl bg-blue-600 flex items-center justify-center mx-auto mb-8 shadow-lg shadow-blue-200">
           <Rocket className="w-10 h-10 text-white" />
         </div>
-        
         <h1 className="text-3xl font-extrabold text-slate-900 mb-2">Bon retour</h1>
         <p className="text-slate-600 mb-10">Accédez à votre tableau de bord Neo Digital System et gérez votre entreprise.</p>
-
-        {error && (
-          <div className="mb-6 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-medium border border-red-100">
-            {error}
-          </div>
-        )}
-
+        {error && <div className="mb-6 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-medium border border-red-100">{error}</div>}
         <button
           onClick={handleGoogleLogin}
           disabled={isLoading}
           className="w-full flex items-center justify-center space-x-3 px-6 py-4 bg-white border border-slate-200 rounded-2xl text-slate-700 font-bold hover:bg-slate-50 transition-all shadow-sm disabled:opacity-50"
         >
           {isLoading ? (
-             <Box className="w-6 h-6 animate-spin text-blue-600" />
+            <Box className="w-6 h-6 animate-spin text-blue-600" />
           ) : (
             <>
               <img src="https://www.google.com/favicon.ico" alt="Google" className="w-6 h-6" />
@@ -90,9 +71,8 @@ export default function LoginPage() {
             </>
           )}
         </button>
-
         <p className="mt-8 text-xs text-slate-400">
-          En continuant, vous acceptez nos Conditions d'utilisation et notre Politique de confidentialité. Seuls les distributeurs NeoLife autorisés doivent accéder à ce portail.
+          En continuant, vous acceptez nos Conditions d'utilisation et notre Politique de confidentialité. Seuls les utilisateurs autorisés doivent accéder à ce portail.
         </p>
       </motion.div>
     </div>
