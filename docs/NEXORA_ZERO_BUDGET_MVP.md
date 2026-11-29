@@ -15,13 +15,24 @@ Chaque entrepreneur pourra créer un espace de travail, publier un catalogue ou 
 
 Les canaux envisagés comprennent le chatbot web, WhatsApp Business officiel et un module d'appels vocaux IA pour les prospects ayant demandé un rappel ou donné un consentement valable. Les paiements des clients finaux sont encaissés par les prestataires connectés par chaque vendeur. Les abonnements NEXORA constituent un circuit distinct.
 
+## Modèle d'abonnement
+
+NEXORA utilise des paliers de base complétés par des modules avancés optionnels. Le montant dépend du palier, des modules choisis et des capacités/quotas souscrits. Les tarifs et quotas restent à déterminer après mesure des coûts. Voir docs/NEXORA_TIERED_SUBSCRIPTIONS.md.
+
+- Essai initial de 7 jours calculé côté serveur, sans renouvellement payant implicite.
+- Après l'essai, abonnement mensuel ou annuel confirmé requis pour conserver les fonctions payantes.
+- Un module n'est facturé que s'il est activé et confirmé par l'abonné.
+- Les modules doivent afficher leurs prérequis de palier et leurs quotas avant activation.
+- Aucun dépassement payant silencieux.
+- Les crédits IA restent séparés de l'abonnement ; les crédits ne réactivent jamais un abonnement expiré.
+- Les frais variables des fournisseurs (voix, téléphonie, WhatsApp, stockage, IA) sont suivis distinctement et affichés clairement.
+
 ## Garde-fous financiers
 
 - Aucun achat, abonnement ou crédit payant sans accord explicite.
 - Aucun service gratuit n'est considéré comme illimité ou garanti.
 - Les tests de paiement, appels et webhooks sont simulés tant qu'un environnement fournisseur réel n'est pas configuré.
 - Ne jamais annoncer une fonction de production si elle n'a pas été testée en conditions réelles.
-- Les prix et quotas des forfaits seront déterminés après mesure des coûts.
 
 ## Ordre de livraison
 
@@ -44,9 +55,12 @@ Les canaux envisagés comprennent le chatbot web, WhatsApp Business officiel et 
 - Autoriser les accès par appartenance et rôle, avec tests croisés entre deux entreprises.
 - Isoler catalogue, chatbot, documents, prospects, commandes, intégrations et journaux.
 
-### Étape 3 — abonnement et crédits
+### Étape 3 — abonnement, entitlements et crédits
+- Catalogue de paliers, modules optionnels, dépendances et quotas versionnés.
+- Calculateur de prix transparent selon le palier et les modules sélectionnés.
 - Essai de 7 jours calculé par horodatage serveur à la création du compte.
 - Après l'essai, abonnement mensuel ou annuel confirmé par webhook de paiement vérifié.
+- Vérification serveur des droits d'accès à chaque fonctionnalité.
 - Abonnement actif ET crédits disponibles requis pour les opérations IA.
 - Journal de crédits immuable, réservations atomiques et idempotence.
 - Alertes de seuil ; blocage des opérations IA payantes à zéro crédit.
@@ -78,7 +92,7 @@ Les canaux envisagés comprennent le chatbot web, WhatsApp Business officiel et 
 
 ## Critères de sortie du MVP
 
-Un utilisateur test peut créer un compte, bénéficier d'un essai borné à 7 jours, créer son workspace, préparer une boutique et un chatbot, gérer des prospects, voir son statut d'abonnement et son solde de crédits. Les actions IA passent exclusivement par un backend protégé. Les paiements, WhatsApp et appels vocaux sont marqués « actifs » uniquement après validation réelle.
+Un utilisateur test peut créer un compte, bénéficier d'un essai borné à 7 jours, créer son workspace, choisir un palier et ses modules, voir le prix détaillé et gérer sa boutique, son chatbot et ses prospects. Les droits d'accès et actions IA sont vérifiés exclusivement côté serveur. Les paiements, WhatsApp et appels vocaux sont marqués « actifs » uniquement après validation réelle.
 
 ## Statut initial
 
