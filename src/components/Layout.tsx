@@ -121,27 +121,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               )}
 
               {/* Language Selector */}
-              <div className="flex items-center gap-1 px-3 py-1 bg-slate-50 rounded-xl border border-slate-100 ml-2">
-                {[
-                  { code: 'fr', label: 'FR' },
-                  { code: 'en', label: 'EN' },
-                  { code: 'es', label: 'ES' },
-                  { code: 'pt', label: 'PT' }
-                ].map((lang) => (
-                  <button
-                    key={lang.code}
-                    onClick={() => setLanguage(lang.code as any)}
-                    className={cn(
-                      "px-2 py-1 rounded-lg text-[9px] font-black transition-all",
-                      language === lang.code 
-                        ? "bg-white text-blue-600 shadow-sm" 
-                        : "text-slate-400 hover:text-slate-900"
-                    )}
-                  >
-                    {lang.label}
-                  </button>
-                ))}
-              </div>
+                  <div className="flex items-center gap-3 px-3 py-2 bg-slate-50 rounded-xl border border-slate-100 ml-2">
+                    {[
+                      { code: 'fr', label: 'FR' },
+                      { code: 'en', label: 'EN' },
+                      { code: 'es', label: 'ES' },
+                      { code: 'pt', label: 'PT' }
+                    ].map((lang) => (
+                      <button
+                        key={lang.code}
+                        onClick={() => setLanguage(lang.code as any)}
+                        className={cn(
+                          "px-3 py-2 rounded-lg text-xs font-black transition-all",
+                          language === lang.code 
+                            ? "bg-white text-blue-600 shadow-sm" 
+                            : "text-slate-400 hover:text-slate-900"
+                        )}
+                      >
+                        {lang.label}
+                      </button>
+                    ))}
+                  </div>
 
               {!user ? (
                 <Link
@@ -244,19 +244,83 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               {user && (
                 <button 
                   onClick={() => setShowNotifications(!showNotifications)}
-                  className="p-2 text-slate-400 relative"
+                  className="p-3 text-slate-400 relative"
+                  aria-label="Notifications"
                 >
                   <Bell className="w-5 h-5" />
-                  {unreadCount > 0 && <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full" />}
+                  {unreadCount > 0 && (
+                    <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white" />
+                  )}
                 </button>
               )}
               <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 transition-all font-sans"
+                className="p-3 rounded-xl text-slate-500 hover:bg-slate-100 transition-all font-sans"
+                aria-label={isOpen ? "Fermer le menu" : "Ouvrir le menu"}
+                aria-expanded={isOpen}
               >
                 {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
             </div>
+
+            {/* Mobile Notification Panel */}
+            <AnimatePresence>
+              {showNotifications && user && (
+                <motion.div
+                  initial={{ opacity: 0, y: -12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  className="md:hidden absolute left-4 right-4 top-full mt-2 bg-white rounded-3xl shadow-2xl border border-slate-100 z-50 overflow-hidden"
+                >
+                  <div className="p-4 border-b border-slate-50 flex items-center justify-between bg-slate-50/50">
+                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-900">Notifications</h3>
+                    <div className="flex gap-2 items-center">
+                      <button onClick={markAllAsRead} className="text-xs font-black text-blue-600 uppercase hover:underline">Tout lire</button>
+                      <button onClick={clearNotifications} className="text-slate-400 hover:text-red-500 transition-colors p-2" aria-label="Effacer les notifications">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="max-h-[60vh] overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <div className="p-10 text-center">
+                        <Bell className="w-8 h-8 text-slate-200 mx-auto mb-2" />
+                        <p className="text-xs font-bold text-slate-400 uppercase">Aucune notification</p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-50">
+                        {notifications.map((n) => (
+                          <div 
+                            key={n.id} 
+                            onClick={() => markAsRead(n.id)}
+                            className={cn(
+                              "p-4 cursor-pointer transition-colors hover:bg-slate-50 text-left",
+                              !n.read ? "bg-blue-50/30" : ""
+                            )}
+                          >
+                            <div className="flex gap-3">
+                              <div className={cn(
+                                "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0",
+                                n.type === 'lead' ? "bg-emerald-100 text-emerald-600" :
+                                n.type === 'message' ? "bg-blue-100 text-blue-600" :
+                                "bg-slate-100 text-slate-600"
+                              )}>
+                                {n.type === 'lead' ? <CheckCircle2 className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-sm font-black text-slate-900 mb-1 tracking-tight">{n.title}</div>
+                                <p className="text-sm font-medium text-slate-500 leading-snug mb-2 break-words">{n.message}</p>
+                                <div className="text-xs font-bold text-slate-400 uppercase">{new Date(n.timestamp).toLocaleTimeString()}</div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -278,7 +342,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                         href={item.href}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center space-x-3 px-3 py-2 rounded-md font-medium text-slate-700 hover:bg-slate-50"
+                        className="flex items-center space-x-3 px-3 py-3 rounded-md font-medium text-slate-700 hover:bg-slate-50"
                       >
                         <item.icon className="w-5 h-5" />
                         <span>{item.name}</span>
@@ -291,7 +355,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       to={item.href}
                       onClick={() => setIsOpen(false)}
                       className={cn(
-                        "flex items-center space-x-3 px-3 py-2 rounded-md font-medium transition-colors",
+                        "flex items-center space-x-3 px-3 py-3 rounded-md font-medium transition-colors",
                         location.pathname === item.href ? "text-blue-600 bg-blue-50" : "text-slate-700"
                       )}
                     >
@@ -300,6 +364,46 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     </Link>
                   );
                 })}
+                {adminNav && (
+                  <Link
+                    to={adminNav.href}
+                    onClick={() => setIsOpen(false)}
+                    className={cn(
+                      "flex items-center space-x-3 px-3 py-3 rounded-md font-medium transition-colors",
+                      location.pathname === adminNav.href ? "text-blue-600 bg-blue-50" : "text-slate-700"
+                    )}
+                  >
+                    <adminNav.icon className="w-5 h-5" />
+                    <span>{adminNav.name}</span>
+                  </Link>
+                )}
+
+                {/* Language Selector (mobile) */}
+                <div className="flex items-center gap-2 px-3 py-3">
+                  <span className="text-xs font-black uppercase tracking-widest text-slate-400">Langue</span>
+                  <div className="flex items-center gap-1 bg-slate-50 rounded-xl border border-slate-100 p-1">
+                    {[
+                      { code: 'fr', label: 'FR' },
+                      { code: 'en', label: 'EN' },
+                      { code: 'es', label: 'ES' },
+                      { code: 'pt', label: 'PT' }
+                    ].map((lang) => (
+                      <button
+                        key={lang.code}
+                        onClick={() => setLanguage(lang.code as any)}
+                        className={cn(
+                          "px-3 py-2 rounded-lg text-xs font-black transition-all",
+                          language === lang.code 
+                            ? "bg-white text-blue-600 shadow-sm" 
+                            : "text-slate-400 hover:text-slate-900"
+                        )}
+                      >
+                        {lang.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {!user ? (
                   <Link
                     to="/login"
