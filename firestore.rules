@@ -106,8 +106,12 @@ service cloud.firestore {
     }
 
     // --- Admins Collection ---
+    // An authenticated user may check only their own admin marker.
+    // Admin authorization checks elsewhere use exists() on the caller's own UID.
+    // Listing the collection would expose the identities of all administrators.
     match /admins/{adminId} {
-      allow read: if isSignedIn();
+      allow get: if isOwner(adminId);
+      allow list: if false;
     }
   }
 }
