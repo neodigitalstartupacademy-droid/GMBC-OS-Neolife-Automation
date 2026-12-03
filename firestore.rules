@@ -106,8 +106,11 @@ service cloud.firestore {
     }
 
     // --- Admins Collection ---
+    // Users may read only their own admin marker. Collection listing is denied.
+    // isAdmin() still verifies the caller's own marker with exists().
     match /admins/{adminId} {
-      allow read: if isSignedIn();
+      allow get: if isOwner(adminId);
+      allow list: if false;
     }
   }
 }
