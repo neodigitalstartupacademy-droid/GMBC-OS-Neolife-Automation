@@ -128,3 +128,28 @@ Vérification du dépôt Git et du contexte Vercel accessible au compte connect�
 - Ne pas toucher au projet `coach-jose-assistant` : il reste séparé et protégé.
 - Avant le premier endpoint, confirmer le projet Vercel KONEX et sa liaison Git/branche, puis ajouter les secrets serveur requis via les paramètres sécurisés du projet. Ne jamais recopier de secret dans le dépôt ou dans le bundle Vite.
 - Aucune modification de code applicatif, aucun changement Vercel, aucun déploiement et aucun coût n'ont été engagés pendant cette vérification.
+
+
+## Comparaison des branches et état réel des routes API — 5 décembre 2026
+
+Comparaison Git entre `main`, `nexora/development`, `fix/nexora-security-foundation` et `audit/nexora-stabilisation), puis inspection de `vite.config.ts`, `src/services/geminiService.ts`, `api/chat.ts`, `api/announcement.ts`, `api/_lib/ai.ts`, `api/_lib/verify-admin.ts` et `firestore.rules`.
+
+21. **La branche `nexora/development` contient déjà un premier backend serverless IA** : `api/chat.ts` et `api/announcement.ts` sont présents, avec le service fournisseur dans `api/_lib/ai.ts`. Le frontend de cette branche appelle `/api/chat` et `/api/announcement` au lieu d'instancier Gemini directement. La clé fournisseur est lue via `process.env` côté serveur dans le service API. C'est une migration plus avancée que celle présente sur `audit/nexora-stabilisation`.
+22. **La protection anti-abus de `/api/chat` reste insuffisante pour un déploiement distribué** : son compteur est un `Map` en mémoire par instance, basé sur `x-forwarded-for`. Le commentaire du code reconnaît lui-même qu'un contrôle au niveau de l'hébergeur est nécessaire. Il faut ajouter une limitation partagée (ou celle du fournisseur d'hébergement), valider la provenance de l'adresse IP selon l'hébergeur, purger/borner les entrées de la Map si elle est conservée en défense secondaire et éviter de considérer cette protection locale comme suffisante.
+23. **L'endpoint chat ne résout pas encore le problème CRM** : le code inspecté traite l'historique IA mais ne remplace pas, à lui seul, la création et la mise à jour des leads observées dans `ChatPage.tsx`. Les endpoints publics de résolution du parrainage et de gestion des leads restent à concevoir/tester avant de durcir les règles Firestore.
+24. **L'endpoint annonces ajoute un contrôle admin serveur, mais son mécanisme doit être validé** : `verify-admin.ts` vérifie le jeton Firebase via Identity Toolkit puis tente de lire le document `admins/{uid}` avec le même ID token. Il faut tester explicitement les cas admin/non-admin, jeton expiré, projet/database attendus et permissions Firestore. Aucun test d'intégration n'a été exécuté pendant cet audit.
+25. **La branche `main` et `fix/nexora-security-foundation` conservent le service Gemini côté navigateur** : sur les fichiers comparés, `vite.config.ts` injecte `GEMINI_API_KEY` dans le bundle et `src/services/geminiService.ts` instancie `GoogleGenAI` côté client. Le prompt inspecté conserve également une ancienne destination WhatsApp. Ces branches ne doivent pas être fusionnées en production sans migration préalable.
+26. **Les règles Firestore de `nexora/development` améliorent la confidentialité des profils**, en limitant les lectures au propriétaire ou à l'administrateur et les listes aux administrateurs. Toutefois, la création publique de leads est toujours explicitement autorisée pour préserver le chat public ; elle doit être déplacée derrière un endpoint sécurisé avant d'interdire cette écriture directe.
+27. **Les branches sont divergentes, pas simplement en retard** :
+   - `main` → `nexora/development` : 33 commits en avance, 3 en retard.
+   - `audit/nexora-stabilisation` → `nexora/development` : 33 commits en avance, 19 en retard.
+   - `nexora/development` → `fix/nexora-security-foundation` : la branche `fix` est 17 commits en avance et 33 en retard par rapport à `nexora/development`.
+   Les commits et fichiers diffèrent réellement. Aucun merge automatique ou PR de fusion ne doit être lancé avant une revue fichier par fichier et une stratégie de réconciliation explicite.
+
+### Décision CTO révisée
+
+- **Base de travail fonctionnelle à examiner en priorité :** `nexora/development`, car elle possède déjà les routes API et le basculement du client IA côté serveur.
+- **Ne pas fusionner maintenant** `fix/nexora-security-foundation` ni `audit/nexora-stabilisation` vers `nexora/development` : leurs historiques divergent et la branche `fix` conserve l'ancien chemin IA côté client dans les fichiers inspectés.
+- Avant de choisir définitivement `nexora/development` comme branche de livraison : exécuter lint/build, ajouter des tests d'intégration pour chat/annonces, tester les règles Firestore avec émulateur, vérifier le CRM public/parrainage, et confirmer le projet Vercel cible.
+- Le déploiement de `nexora/development` n'est pas établi par la seule présence de `api/` : le projet Vercel KONEX reste non identifié dans l'équipe actuellement accessible.
+- Aucun code applicatif, règle Firestore, branche de production ou paramètre Vercel n'a été modifié pendant cette comparaison. Seul ce rapport d'audit est complété.
