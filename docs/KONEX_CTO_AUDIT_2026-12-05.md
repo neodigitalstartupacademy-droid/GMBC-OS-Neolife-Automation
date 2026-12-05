@@ -111,3 +111,20 @@ Inspection de la racine du dépôt, du dossier `server/`, de `server/services/om
 ### Prochaine action sûre
 
 Inspecter la configuration de déploiement et les usages complets de Firebase/Express pour déterminer le point d'entrée réellement compatible, puis préparer un premier endpoint isolé de résolution de parrainage. Le chat public reste inchangé tant que cet endpoint n'est pas testable.
+
+
+## Vérification du contexte Vercel — 5 décembre 2026
+
+Vérification du dépôt Git et du contexte Vercel accessible au compte connecté.
+
+18. **Aucune configuration Vercel versionnée à la racine** : l'inventaire complet de la racine ne montre ni `vercel.json`, ni dossier `.vercel/`, ni fichier de configuration de déploiement alternatif. Cela n'exclut pas des réglages définis dans le tableau de bord Vercel.
+19. **Le dépôt KONEX n'est pas relié à un projet Vercel dans l'équipe actuellement accessible** : le contexte Vercel connecté ne liste qu'une équipe Hobby, avec le projet Git `africabigmarketshopneolife-arch/coachjose` (`coach-jose-assistant`). Aucun projet relié à `neodigitalstartupacademy-droid/GMBC-OS-Neolife-Automation` n'apparaît. La liste des équipes accessibles renvoie une seule équipe.
+20. **Conséquence opérationnelle** : il serait prématuré de créer une route API Vercel et de prétendre qu'elle peut être testée dans le bon projet. Il faut d'abord identifier/relier le projet Vercel KONEX attendu, sans modifier le projet Coach José. Le contexte observé indique le plan Hobby de l'équipe actuellement accessible ; aucune dépense ou création de ressource n'a été engagée.
+
+### Décision CTO après vérification Vercel
+
+- Architecture cible recommandée, sous réserve de rattachement confirmé : fonctions API Vercel dans le projet KONEX, avec routes sous `/api`, et réutilisation de l'adaptateur OmniRoute serveur existant.
+- Ne pas créer un nouveau projet, ne pas relier automatiquement le dépôt et ne pas modifier les paramètres de l'équipe sans identification certaine du projet KONEX attendu.
+- Ne pas toucher au projet `coach-jose-assistant` : il reste séparé et protégé.
+- Avant le premier endpoint, confirmer le projet Vercel KONEX et sa liaison Git/branche, puis ajouter les secrets serveur requis via les paramètres sécurisés du projet. Ne jamais recopier de secret dans le dépôt ou dans le bundle Vite.
+- Aucune modification de code applicatif, aucun changement Vercel, aucun déploiement et aucun coût n'ont été engagés pendant cette vérification.
