@@ -55,3 +55,22 @@ Nature : audit documentaire uniquement — aucun code applicatif modifié.
 ## Statut
 
 Audit ciblé terminé. Aucune correction de code n'est revendiquée. La prochaine livraison doit commencer par les tests de référence et l'inventaire des appels, puis implémenter la migration IA de façon atomique et réversible.
+
+## Complément d'audit — parcours chat et règles Firestore
+
+Inspection complémentaire de `src/pages/ChatPage.tsx`, `src/lib/firebase.ts`, `src/types.ts` et `firestore.rules`.
+
+8. **Création de leads sans authentification** : `ChatPage.tsx` crée directement des documents dans `leads` depuis le navigateur. La règle Firestore autorise `create` si les champs sont valides, sans exiger `request.auth != null`. Un visiteur anonyme peut donc potentiellement envoyer des leads arbitraires conformes au schéma ; le risque est le spam et la pollution du CRM.
+9. **Écriture directe des leads à déplacer derrière un endpoint contrôlé** : le chat public doit rester utilisable, mais la création de lead doit passer par une API avec validation stricte, limitation de débit, détection d'abus et attribution du distributeur vérifiée côté serveur. Ne pas simplement fermer l'accès public avant d'avoir livré ce remplacement, sinon le suivi des prospects du chat sera cassé.
+10. **Données de profil accessibles trop largement aux utilisateurs connectés** : `allow get: if isSignedIn()` sur `users/{userId}` autorise tout utilisateur connecté à lire un document utilisateur s'il en connaît l'identifiant. L'accès doit être limité au propriétaire ou à un administrateur validé, avec un mécanisme serveur séparé pour les recherches publiques de codes de parrainage.
+11. **Limite du parcours pièces jointes** : le composant permet de sélectionner et prévisualiser des fichiers, mais l'appel IA observé transmet uniquement l'historique textuel. À ce stade, l'interface de pièce jointe ne prouve pas que le fichier est analysé par l'IA ; ne pas la présenter comme une analyse documentaire opérationnelle sans implémentation et test dédiés.
+
+### Priorité technique révisée
+
+P0 — préserver le chat public tout en sécurisant la création de leads et les lectures de profils.
+P1 — migrer les deux fonctions Gemini vers le serveur sans casser chat ni annonces.
+P1 — protéger le secret Gemini et les autorisations administrateur côté serveur.
+P2 — migrer le jeton Google Sheets et corriger les droits d'abonnement.
+P2 — clarifier ou implémenter réellement le traitement des pièces jointes.
+
+Aucune règle Firestore n'a été modifiée dans ce complément. Ces constats sont des observations de code, pas des tests d'exploitation ni une preuve d'incident.
