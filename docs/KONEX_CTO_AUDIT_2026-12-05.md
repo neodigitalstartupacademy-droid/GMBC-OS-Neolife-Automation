@@ -90,3 +90,24 @@ Inspection du code complet de `ChatPage.tsx` et rapprochement avec les règles F
 2. Créer un endpoint public de création/mise à jour de lead avec validation, limites de débit, contrôle de taille et attribution du distributeur côté serveur.
 3. Basculer le chat sur ces endpoints seulement après tests de non-régression du parcours sans compte, du lien `?ref=` et du CRM.
 4. Ensuite seulement, resserrer les règles Firestore pour interdire les écritures publiques directes et limiter les lectures de profils au propriétaire/administrateur.
+
+
+## Vérification de l'architecture serveur — 5 décembre 2026
+
+Inspection de la racine du dépôt, du dossier `server/`, de `server/services/omniRouteClient.ts`, de `src/lib/firebase.ts`, de `package.json` et de `firebase-blueprint.json` sur `audit/nexora-stabilisation`.
+
+15. **Un adaptateur IA serveur existe déjà, mais pas encore de route HTTP observée** : `server/services/omniRouteClient.ts` fournit un client OmniRoute utilisant `process.env`, impose HTTPS hors développement local, fixe un délai d'expiration et borne les tokens. Son en-tête précise que l'authentification, l'isolation des espaces, l'abonnement, les crédits et la limitation de débit relèvent des routes appelantes. Dans l'arborescence inspectée, `server/services/` ne contient que cet adaptateur ; aucune route `api/` ni point d'entrée Express n'a été trouvé à la racine ou sous `server/`.
+16. **Express et tsx sont installés, mais leur présence ne constitue pas un backend actif** : `package.json` déclare Express, ses types et tsx, mais les scripts visibles ne définissent que Vite (dev/build/preview), lint et clean. Aucun script serveur ni commande de déploiement d'API n'a été identifié dans ce fichier.
+17. **Firebase est initialisé uniquement dans le module client inspecté** : `src/lib/firebase.ts` initialise Firebase App, Auth, Firestore et Storage avec la configuration d'applet. Aucun SDK Admin ni vérification de jeton côté serveur n'a été observé dans les fichiers inspectés. Cela ne prouve pas l'absence de tout autre mécanisme dans des fichiers non inspectés ; cela impose de compléter l'inventaire avant de choisir l'architecture.
+
+### Décision technique — ne pas dupliquer l'adaptateur IA
+
+- Réutiliser `server/services/omniRouteClient.ts` comme couche fournisseur, sans exposer sa clé au navigateur.
+- Avant tout raccordement, choisir explicitement une seule architecture d'exécution compatible avec le déploiement existant : fonctions API Vercel ou serveur Express. Ne pas créer les deux en parallèle.
+- Ajouter les routes de parrainage et de CRM dans cette architecture, avec vérification Firebase côté serveur, attribution contrôlée, validation des entrées, anti-abus et limites de débit.
+- Ne pas appeler l'adaptateur OmniRoute depuis le frontend et ne pas considérer la seule présence du dossier `server/` comme preuve d'un backend déployé.
+- Aucun fichier applicatif, aucune règle Firestore et aucune configuration de déploiement n'ont été modifiés lors de cette vérification. Aucun build ni test n'a été exécuté.
+
+### Prochaine action sûre
+
+Inspecter la configuration de déploiement et les usages complets de Firebase/Express pour déterminer le point d'entrée réellement compatible, puis préparer un premier endpoint isolé de résolution de parrainage. Le chat public reste inchangé tant que cet endpoint n'est pas testable.
