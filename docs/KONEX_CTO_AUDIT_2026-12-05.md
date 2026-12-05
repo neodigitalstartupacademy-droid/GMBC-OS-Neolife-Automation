@@ -1,0 +1,57 @@
+# KONEX LINK — relevé CTO après inspection ciblée
+
+Date : 2026-12-05
+Branche : `audit/nexora-stabilisation`
+Nature : audit documentaire uniquement — aucun code applicatif modifié.
+
+## Fichiers effectivement inspectés
+
+- `package.json`
+- `vite.config.ts`
+- `src/services/geminiService.ts`
+- `src/lib/subscription.ts`
+- `src/pages/LoginPage.tsx`
+- `src/components/ProtectedRoute.tsx`
+
+## Constats confirmés dans cette branche
+
+1. **Clé Gemini exposée au bundle navigateur** : `vite.config.ts` définit `process.env.GEMINI_API_KEY` à partir de l'environnement Vite. `src/services/geminiService.ts` instancie `GoogleGenAI` côté client. Toute clé déjà publiée doit être considérée comme compromise et remplacée côté fournisseur après préparation d'un chemin serveur fonctionnel.
+2. **Deux parcours IA côté client** : chat Coach José et génération d'annonces. Les deux doivent être migrés ensemble ou conservés derrière une transition compatible ; déplacer uniquement le chat casserait la génération d'annonces.
+3. **Essai sans échéance** : `isSubscriptionActive` retourne actuellement `true` pour tout statut `trial`. Le contrôle client n'est pas une autorisation suffisante ; la date d'expiration doit être calculée et vérifiée côté serveur.
+4. **Jeton Google Sheets dans Firestore** : `LoginPage.tsx` demande le scope Sheets puis écrit `googleAccessToken` dans `users/{uid}`. Ce jeton doit être déplacé vers un stockage serveur sécurisé avant d'élargir les permissions ou de maintenir cette intégration en production.
+5. **Contrôle admin côté interface** : `ProtectedRoute.tsx` compare l'e-mail dans le navigateur. Ce contrôle ne protège pas les API ni les écritures ; toute opération sensible doit avoir une autorisation serveur/règles fiable.
+6. **Ancienne destination WhatsApp dans le prompt** : le prompt de `geminiService.ts` contient un lien vers un ancien numéro. Ne pas le réutiliser ; le lien public validé doit être injecté depuis une configuration vérifiée, jamais figé dans le prompt.
+7. **Scripts disponibles** : `npm run lint` lance `tsc --noEmit` et `npm run build` lance `vite build`. Le dépôt contient ces scripts, mais ils n'ont pas été exécutés dans cet audit distant.
+
+## Plan de correction sans régression
+
+### Étape A — établir une référence
+- Obtenir un environnement de build reproductible et exécuter lint/build sur cette branche.
+- Inventorier tous les imports et appels à `getCoachJoseResponse` et `generateAnnouncement`.
+- Inventorier les lectures/écritures de `googleAccessToken`, les règles Firestore et les routes publiques.
+- Ajouter des tests de caractérisation du chat public et de la génération d'annonces.
+
+### Étape B — préparer le backend IA
+- Créer les endpoints serveur nécessaires aux deux opérations IA.
+- Vérifier les jetons Firebase côté serveur pour les utilisateurs connectés.
+- Préserver le parcours invité du chat public avec une session anti-abus adaptée, limites de débit et taille, sans exiger brutalement une connexion.
+- Garder les secrets fournisseur exclusivement côté serveur.
+- Basculer le frontend vers l'API seulement après validation des tests et du build.
+
+### Étape C — sécuriser les données et droits
+- Déplacer les jetons Google vers un stockage serveur chiffré et à accès minimal ; révoquer les anciens jetons exposés après migration.
+- Remplacer le contrôle admin visuel par des contrôles côté serveur et des règles Firestore testées.
+- Borner l'essai et les droits d'abonnement côté serveur ; ne pas se fier à `isSubscriptionActive` dans le navigateur.
+- Tester l'isolation entre deux espaces distincts et préserver les collections historiques.
+
+## Garde-fous de livraison
+
+- Aucun merge vers `main` à partir de ce seul audit.
+- Aucune modification des règles Firestore en production sans tests d'émulateur.
+- Aucune suppression de la clé côté client avant que les endpoints serveur couvrent les deux fonctions IA et que le chat public soit testé.
+- Aucun changement de configuration de paiement, Meta/WhatsApp ou déploiement payant sans validation réelle et accord explicite.
+- Distinguer systématiquement : implémenté, testé localement, testé en production, simulé ou bloqué.
+
+## Statut
+
+Audit ciblé terminé. Aucune correction de code n'est revendiquée. La prochaine livraison doit commencer par les tests de référence et l'inventaire des appels, puis implémenter la migration IA de façon atomique et réversible.
