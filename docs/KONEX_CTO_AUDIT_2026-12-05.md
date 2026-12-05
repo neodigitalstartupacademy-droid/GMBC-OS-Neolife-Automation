@@ -74,3 +74,19 @@ P2 — migrer le jeton Google Sheets et corriger les droits d'abonnement.
 P2 — clarifier ou implémenter réellement le traitement des pièces jointes.
 
 Aucune règle Firestore n'a été modifiée dans ce complément. Ces constats sont des observations de code, pas des tests d'exploitation ni une preuve d'incident.
+
+
+## Vérification approfondie du parcours public et du parrainage
+
+Inspection du code complet de `ChatPage.tsx` et rapprochement avec les règles Firestore de la même branche.
+
+12. **Le chat public ne transmet pas les pièces jointes à l'IA** : `handleSubmit` vide `attachedFile` et `filePreview` avant l'appel IA ; `getCoachJoseResponse` reçoit uniquement une liste de messages texte. La sélection et l'aperçu du fichier ne constituent donc pas une fonctionnalité d'analyse de document ou d'image.
+13. **Le parcours de lien distributeur présente un blocage de règles probable et vérifiable** : `ChatPage.tsx` recherche le distributeur par une requête Firestore `where('referralCode', '==', refCode)`. Or la règle `allow list` de `users` exige, pour un non-admin connecté, `resource.data.referralCode == request.query.limit`. Cette comparaison oppose le code de parrainage à la limite numérique de la requête ; elle ne correspond pas au filtre `referralCode`. De plus, un visiteur non connecté ne satisfait pas `isSignedIn()`. Le lien public avec `?ref=` risque donc de ne pas retrouver le distributeur. Il faut remplacer cette recherche directe par un endpoint public minimal qui ne retourne que les champs strictement nécessaires, avec validation du code et protection anti-abus.
+14. **Le chat et le suivi CRM sont couplés à Firestore depuis le navigateur** : le composant appelle directement `addDoc` et `updateDoc` sur `leads`. Le remplacement serveur devra conserver la création du premier lead et les mises à jour de statut/intention pour une même conversation, sans accepter un `distributorId` arbitraire fourni par le navigateur.
+
+### Ordre P0 précisé
+
+1. Créer un endpoint public de résolution du code distributeur qui ne divulgue ni e-mail, ni jeton, ni données privées.
+2. Créer un endpoint public de création/mise à jour de lead avec validation, limites de débit, contrôle de taille et attribution du distributeur côté serveur.
+3. Basculer le chat sur ces endpoints seulement après tests de non-régression du parcours sans compte, du lien `?ref=` et du CRM.
+4. Ensuite seulement, resserrer les règles Firestore pour interdire les écritures publiques directes et limiter les lectures de profils au propriétaire/administrateur.
