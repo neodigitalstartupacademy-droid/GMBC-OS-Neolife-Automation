@@ -1,14 +1,30 @@
 # Firestore security hardening plan
 
-Status: audit completed; implementation intentionally staged to avoid breaking public SmartLinks.
+Status: audit completed; implementation intentionally staged to avoid breaking public SmartLinks. No production rules or application flows have been changed by this plan.
 
 ## Confirmed findings
 
 1. `users/{uid}` is readable by any authenticated user (`allow get: if isSignedIn()`). The same document contains public distributor profile fields and the sensitive `googleAccessToken`.
 2. `ChatPage` resolves a public referral code by querying `users`. Restricting this collection without a public replacement will break referral SmartLinks.
-3. `LoginPage` writes the Google Sheets OAuth access token into `users/{uid}`; `DashboardPage` reads it from that document and sends it directly to Google Sheets.
-4. Public Chat currently creates lead documents without authentication and subsequently updates the same lead's intent/status. The current rules allow anonymous lead creation and do not provide a secure public-submission boundary.
-5. No Firebase Functions or Vercel API route exists in the repository tree currently. The project is a Vite client app; adding a trusted lead-ingestion service requires an explicit backend/deployment choice.
+3. `CatalogPage` independently resolves the referral code from `users`; this path must migrate alongside ChatPage.
+4. `ProfilePage` reads and updates the owner's `users/{uid}` document. This should remain a private owner-scoped operation.
+5. `LoginPage` writes the Google Sheets OAuth access token into `users/{uid}`; `DashboardPage` reads it from that document and sends it directly to Google Sheets.
+6. `DashboardPage` queries leads by distributor ID for non-admin users and updates lead status/notes. Preserve this owner-scoped workflow.
+7. `AdminPage` lists all users and leads, changes subscription status and ambassador status, and updates lead status/notes. These are privileged operations and must remain admin-only after migration.
+8. Public Chat currently creates lead documents without authentication and subsequently updates the same lead's intent/status. The current rules allow anonymous lead creation and do not provide a secure public-submission boundary.
+9. No Firebase Functions or Vercel API route exists in the repository tree currently. The project is a Vite client app; adding a trusted lead-ingestion service requires an explicit backend/deployment choice.
+
+## File-by-file migration map
+
+| File | Current dependency | Required destination |
+|---|---|---|
+| `src/pages/ChatPage.tsx` | Referral lookup in `users`; anonymous lead create/update | Read allowlisted `publicProfiles`; submit lead events through trusted intake |
+| `src/pages/CatalogPage.tsx` | Referral lookup in `users` | Read the same allowlisted `publicProfiles` |
+| `src/pages/ProfilePage.tsx` | Owner reads/updates `users/{uid}` | Keep private owner-scoped profile; publish only approved fields to `publicProfiles/{uid}` |
+| `src/pages/LoginPage.tsx` | Stores Google OAuth access token in `users/{uid}` | Stop writing tokens to user profile; use approved private integration flow |
+| `src/pages/DashboardPage.tsx` | Reads Google token; owner-scoped leads; status/notes updates | Keep owner-scoped leads; move Sheets authorization/sync behind a trusted integration boundary |
+| `src/pages/AdminPage.tsx` | Admin-wide user/lead lists; subscription and lead management | Preserve admin-only access; ensure subscription changes publish only the minimum public availability fields |
+| `firestore.rules` | Broad user get; anonymous lead create; permissive update surface | Tighten only after all callers have migrated and emulator tests prove compatibility |
 
 ## Required target architecture
 
@@ -17,20 +33,23 @@ Status: audit completed; implementation intentionally staged to avoid breaking p
 - Keep `users/{uid}` private to its owner and trusted admin operations. Do not use it for public referral lookup.
 - Route public lead submissions through a trusted backend endpoint with schema validation, referral-code resolution, abuse controls/rate limiting, and server-side assignment of distributor ID. The public client must not be able to choose arbitrary distributor IDs or modify lead status/notes after submission.
 - Distributor dashboard reads and lead status/notes updates remain owner-scoped; admin access remains explicit.
+- Treat subscription status as private source-of-truth data; publish only a minimal active/inactive availability flag when the SmartLink needs it.
 
 ## Migration sequence (do not reorder)
 
-1. Choose and configure a trusted backend runtime for lead intake and Google Sheets integration (Firebase Functions or an existing server platform). Confirm deployment ownership, secrets handling, and cost limits first.
-2. Add public profile publication/synchronization and migrate Chat SmartLink lookup to `publicProfiles`; preserve current referral URL format.
+1. Select a trusted backend runtime for lead intake and Google Sheets integration. First inspect existing account/runtime options and estimate costs; do not enable billing, create paid resources, or deploy anything without explicit approval.
+2. Add public profile publication/synchronization and migrate both ChatPage and CatalogPage lookups to `publicProfiles`; preserve current referral URL format and test active/inactive distributor behavior.
 3. Move Google token handling out of `users`; update login and dashboard flows. Verify Google Sheets sync end-to-end without exposing tokens in public documents.
-4. Migrate public lead creation/update to the backend contract. Keep the dashboard's owner-scoped lead query and owner-only status/notes updates.
+4. Migrate public lead creation/update to the backend contract. Keep the dashboard's owner-scoped lead query and owner-only status/notes updates; preserve AdminPage's explicitly privileged operations.
 5. Add Firestore Emulator tests covering: public profile allowlist, no public/private token reads, cross-user profile denial, anonymous lead submission constraints, arbitrary distributor assignment denial, owner-only lead updates, and admin access.
-6. Tighten Firestore rules only after all client paths have migrated and tests pass. Run typecheck/build and Emulator CI.
+6. Tighten Firestore rules only after all client paths have migrated and tests pass. Run targeted typecheck and Emulator CI. Avoid Vercel builds for documentation-only changes or routine audits; build only when application changes require it.
 7. Open a PR for review. Merge only after required checks pass. Deploy rules/backend separately with a verified rollback plan.
 
 ## Safety constraints
 
 - Do not deploy Firestore rules during the migration.
+- Do not enable paid backend services or incur new billing without explicit approval.
+- Do not launch routine Vercel builds for audit or documentation work.
 - Do not change Coach José production or its separate repository.
 - Do not claim the security issue is fixed until the new architecture, rules, and tests are deployed and verified.
 - Preserve existing SmartLink URLs and Google Sheets workflow.
