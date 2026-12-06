@@ -102,7 +102,7 @@ export default async (request: Request): Promise<Response> => {
   }
 
   const country = typeof payload.country === "string"
-    ? payload.country.replace(/[^\\p{L}\\p{M}\\s\x27-]/gu, "").trim().slice(0, 80)
+    ? payload.country.replace(/[^\p{L}\p{M}\s'-]/gu, "").trim().slice(0, 80)
     : "";
   const systemInstruction = SYSTEM_INSTRUCTIONS + (country
     ? `\n\nCONTEXT: The user is in ${country}. Adapt recommendations to their context.`
