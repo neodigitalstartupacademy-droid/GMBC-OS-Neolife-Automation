@@ -32,7 +32,7 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isSignedIn();
+      allow get: if isOwner(userId) || isAdmin();
       allow list: if isSignedIn() && (isAdmin() || resource.data.id == request.auth.uid || resource.data.referralCode == request.query.limit); // Rough fix for list queries by ID
       allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().role == 'user';
       allow update: if (isOwner(userId) || isAdmin()) && 

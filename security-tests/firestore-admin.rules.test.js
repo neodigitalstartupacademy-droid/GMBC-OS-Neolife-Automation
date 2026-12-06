@@ -59,6 +59,24 @@ describe('Firestore admin marker access', () => {
     await assertSucceeds(getDoc(doc(db, 'admins', 'admin-uid')));
   });
 
+  it('allows users to read their own profile', async () => {
+    const db = testEnv.authenticatedContext('sample-user').firestore();
+
+    await assertSucceeds(getDoc(doc(db, 'users', 'sample-user')));
+  });
+
+  it('denies users from reading another user profile', async () => {
+    const db = testEnv.authenticatedContext('regular-user').firestore();
+
+    await assertFails(getDoc(doc(db, 'users', 'sample-user')));
+  });
+
+  it('allows admins to read user profiles', async () => {
+    const db = testEnv.authenticatedContext('admin-uid').firestore();
+
+    await assertSucceeds(getDoc(doc(db, 'users', 'sample-user')));
+  });
+
   it('denies reading another user admin marker', async () => {
     const db = testEnv.authenticatedContext('regular-user').firestore();
 

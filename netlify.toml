@@ -5,13 +5,17 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# SPA fallback : toutes les routes servent index.html (React Router)
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# SPA fallback: serve index.html for React Router routes.
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
 
-# Cache long pour les assets fingerprintés
+# Long cache for fingerprinted assets.
 [[headers]]
   for = "/assets/*"
   [headers.values]
