@@ -1,5 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
+const MAX_BODY_BYTES = 4 * 1024;
+
 function json(statusCode: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status: statusCode,
@@ -10,22 +12,35 @@ function json(statusCode: number, body: Record<string, unknown>) {
 export default async (request: Request): Promise<Response> => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed" });
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json(503, { error: "AI service is not configured" });
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_BODY_BYTES) return json(413, { error: "Request body is too large" });
+
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return json(400, { error: "Unable to read request body" });
+  }
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+    return json(413, { error: "Request body is too large" });
+  }
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody);
   } catch {
     return json(400, { error: "Invalid JSON body" });
   }
 
-  if (!body || typeof body !== "object" || typeof (body as { topic?: unknown }).topic !== "string") {
+  if (!body || typeof body !== "object" || Array.isArray(body) || typeof (body as { topic?: unknown }).topic !== "string") {
     return json(400, { error: "A topic is required" });
   }
 
   const topic = (body as { topic: string }).topic.trim();
   if (!topic || topic.length > 500) return json(400, { error: "Topic must be between 1 and 500 characters" });
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return json(503, { error: "AI service is not configured" });
 
   const prompt = `Génère un titre court et impactant (max 50 caractères) et un message d'annonce professionnel (max 250 caractères) pour une application de MLM automatisée.
 Le sujet est : "${topic}".
