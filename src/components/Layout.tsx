@@ -456,7 +456,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div>
               <h3 className="text-white font-black text-[10px] uppercase tracking-widest mb-4">Support</h3>
               <ul className="space-y-2 text-[11px] font-bold uppercase tracking-tight">
-                <li><a href="https://wa.me/2290195388292" className="hover:text-green-400">Support WhatsApp</a></li>
+                <li><a href="https://wa.me/2290197174548" className="hover:text-green-400">Support WhatsApp</a></li>
               </ul>
             </div>
           </div>
