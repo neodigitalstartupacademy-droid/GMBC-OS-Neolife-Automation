@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { isAuthorizedFirebaseAdmin } from "./_shared/firebase-auth";
 
 const MAX_BODY_BYTES = 4 * 1024;
 
@@ -11,6 +12,18 @@ function json(statusCode: number, body: Record<string, unknown>) {
 
 export default async (request: Request): Promise<Response> => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed" });
+
+  const authorization = request.headers.get("authorization") || "";
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!tokenMatch) return json(401, { error: "Authentication required" });
+
+  let isAdmin = false;
+  try {
+    isAdmin = await isAuthorizedFirebaseAdmin(tokenMatch[1]);
+  } catch {
+    return json(503, { error: "Authentication service is unavailable" });
+  }
+  if (!isAdmin) return json(403, { error: "Administrator access required" });
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_BODY_BYTES) return json(413, { error: "Request body is too large" });
