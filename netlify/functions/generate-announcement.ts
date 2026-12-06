@@ -4,6 +4,15 @@ import { readLimitedBody } from "./_shared/read-limited-body";
 
 const MAX_BODY_BYTES = 4 * 1024;
 
+export const config = {
+  path: "/.netlify/functions/generate-announcement",
+  rateLimit: {
+    windowLimit: 5,
+    windowSize: 60,
+    aggregateBy: ["ip", "domain"],
+  },
+};
+
 function json(statusCode: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status: statusCode,
