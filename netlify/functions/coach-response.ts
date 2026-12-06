@@ -2,6 +2,15 @@ import { GoogleGenAI } from "@google/genai";
 import { readLimitedBody } from "./_shared/read-limited-body";
 
 const MAX_BODY_BYTES = 32 * 1024;
+
+export const config = {
+  path: "/.netlify/functions/coach-response",
+  rateLimit: {
+    windowLimit: 10,
+    windowSize: 60,
+    aggregateBy: ["ip", "domain"],
+  },
+};
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_TOTAL_LENGTH = 20000;
