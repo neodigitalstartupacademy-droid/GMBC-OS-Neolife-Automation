@@ -68,3 +68,21 @@ Status: audit completed; implementation intentionally staged to avoid breaking p
 - Repeating a sync for the same lead does not create duplicate spreadsheet rows, or the UI explicitly warns and asks for confirmation until duplicate-safe sync is implemented.
 - Sync errors identify which records failed without falsely reporting full success.
 - No existing SmartLink URL, distributor ownership, dashboard lead workflow, or admin workflow regresses.
+
+## Backend runtime gate and current CI coverage (verified 2026-12-06)
+
+- The connected Vercel account currently exposes only the existing `coach-jose-assistant` project. The KONEX repository is not available as a Vercel project in that connected account. Do not attach API routes to Coach José or repurpose its project; Coach José production is a separate protected application.
+- This repository currently has a Vite client configuration and no `vercel.json`, `.vercel/project.json`, Firebase Functions source, or server entry point. The `express` dependency in `package.json` is not evidence of a running server or a deployed backend.
+- Firebase configuration currently declares only Firestore rules and the Firestore Emulator. No Functions deployment target is configured. Do not initialize or deploy Firebase Functions, and do not enable Blaze billing, without a separately approved cost decision.
+- Therefore, no trusted backend runtime is selected yet. This is an explicit blocker, not a reason to create a speculative server scaffold. First make a KONEX-owned runtime/account available and verify its ownership, existing plan, deployment limits, secrets handling, and rollback path.
+- The existing GitHub Actions workflow runs the Firestore Emulator suite, but the current test file contains only four admin-marker access tests. It does not yet test user-document privacy, public referral-profile allowlists, anonymous lead intake constraints, lead ownership, or OAuth credential isolation.
+- The existing CI workflow uses `npm install` in `security-tests`; before expanding the suite, pin reproducible dependency resolution with a committed lockfile and use `npm ci` so CI does not silently float dependency versions.
+
+### Backend decision gate (must pass before implementation)
+
+1. KONEX has a dedicated, user-authorized runtime; never borrow Coach José production.
+2. The runtime can verify Firebase ID tokens and use server-side credentials without exposing service secrets to the browser.
+3. The runtime can support Google OAuth consent and a secure refresh/re-consent lifecycle; do not store access tokens in public Firestore documents.
+4. The expected free-tier limits and overage behavior are understood and accepted; no paid plan or billing activation by default.
+5. The public lead endpoint can apply validation, abuse/rate controls, idempotency, and server-side distributor assignment.
+6. The deployment can be tested in a non-production environment with a rollback procedure before any production cutover.
