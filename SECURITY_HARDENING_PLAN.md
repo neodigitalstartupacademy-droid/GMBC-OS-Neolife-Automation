@@ -53,3 +53,18 @@ Status: audit completed; implementation intentionally staged to avoid breaking p
 - Do not change Coach José production or its separate repository.
 - Do not claim the security issue is fixed until the new architecture, rules, and tests are deployed and verified.
 - Preserve existing SmartLink URLs and Google Sheets workflow.
+
+## Additional integration findings (verified during follow-up audit)
+
+10. `LoginPage.tsx` requests the Google Sheets scope and stores the Firebase Google credential's access token directly in `users/{uid}`. The flow does not establish a server-side refresh-token lifecycle. A short-lived access token can expire, so the dashboard's Sheets sync can fail after login even after the credential has been moved out of public profile data. The migration must explicitly choose a supported re-consent/refresh strategy; moving the same expiring token to another Firestore document alone is not a complete fix.
+11. `DashboardPage.tsx` reads that token in the browser and sends it directly to Google Sheets. The replacement must keep credential use behind an approved trusted boundary and must not return the raw token to the browser.
+12. `sheetsService.ts` uses the append range `Page1!A:E` while constructing a row with six values (timestamp, intent, message, distributor ID, status, country). The range/value-width mismatch must be resolved and covered by a focused integration or contract test before declaring Sheets sync healthy.
+13. `DashboardPage.tsx` appends the latest five leads on each manual sync without a visible idempotency key or persisted sync marker. Repeating the action may append duplicate rows. The migration should define stable lead identity and duplicate-safe sync behavior, and report partial failures clearly rather than assuming every row succeeded.
+
+## Additional acceptance criteria for Google Sheets migration
+
+- Access-token expiry and re-consent/refresh behavior are tested; no raw OAuth credential is readable from public profile documents or exposed to browser application state after migration.
+- The append range covers the exact number of submitted columns, with a test asserting the six-field row mapping and expected column range.
+- Repeating a sync for the same lead does not create duplicate spreadsheet rows, or the UI explicitly warns and asks for confirmation until duplicate-safe sync is implemented.
+- Sync errors identify which records failed without falsely reporting full success.
+- No existing SmartLink URL, distributor ownership, dashboard lead workflow, or admin workflow regresses.
