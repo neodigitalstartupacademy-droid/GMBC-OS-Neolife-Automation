@@ -1,4 +1,4 @@
-name: Firestore Security Rules
+name: Firestore Security Rules and Netlify Function Tests
 
 on:
   pull_request:
@@ -6,16 +6,22 @@ on:
       - "firestore.rules"
       - "firebase.json"
       - "security-tests/**"
+      - "netlify/functions/**"
+      - "src/services/geminiService.ts"
+      - "vite.config.ts"
+      - "netlify.toml"
       - ".github/workflows/firestore-rules.yml"
   push:
     branches:
       - main
-      - fix/firestore-admin-marker-read
-      - test/pr2-firestore-rules-emulator
     paths:
       - "firestore.rules"
       - "firebase.json"
       - "security-tests/**"
+      - "netlify/functions/**"
+      - "src/services/geminiService.ts"
+      - "vite.config.ts"
+      - "netlify.toml"
       - ".github/workflows/firestore-rules.yml"
 
 permissions:
@@ -31,10 +37,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install isolated test dependencies
         working-directory: security-tests
         run: npm install --no-audit --no-fund
-      - name: Run Firestore Emulator rules tests
+      - name: Run Firestore Emulator and function tests
         working-directory: security-tests
         run: npm test
