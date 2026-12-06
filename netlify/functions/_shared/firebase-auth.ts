@@ -4,8 +4,12 @@ type FirebaseIdentityResponse = {
 
 const TOKEN_LOOKUP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup";
 const FIRESTORE_BASE_URL = "https://firestore.googleapis.com/v1";
+const MAX_ID_TOKEN_LENGTH = 8 * 1024;
+const AUTH_TIMEOUT_MS = 10_000;
 
 export async function isAuthorizedFirebaseAdmin(idToken: string): Promise<boolean> {
+  if (!idToken || idToken.length > MAX_ID_TOKEN_LENGTH) return false;
+
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const databaseId = process.env.FIRESTORE_DATABASE_ID;
@@ -18,6 +22,7 @@ export async function isAuthorizedFirebaseAdmin(idToken: string): Promise<boolea
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idToken }),
+    signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
   });
 
   if (!identityResponse.ok) return false;
@@ -30,6 +35,7 @@ export async function isAuthorizedFirebaseAdmin(idToken: string): Promise<boolea
   const adminResponse = await fetch(adminUrl, {
     method: "GET",
     headers: { Authorization: `Bearer ${idToken}` },
+    signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
   });
 
   return adminResponse.ok;
