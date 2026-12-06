@@ -159,7 +159,7 @@ export default function ChatPage() {
         });
       } else {
         const leadData: Omit<Lead, 'id'> = {
-          distributorId: distributor?.id || 'founder',
+          distributorId: distributor?.id || FOUNDER_CONFIG.uid,
           message,
           intent,
           country: userCountry || undefined,

@@ -3,7 +3,7 @@ export const FOUNDER_CONFIG = {
   email: "neodigitalstartupacademy@gmail.com",
   whatsapp: "2290195388292",
   shopUrl: "https://shopneolife.com/startupforworld",
-  uid: "founder_account_id" // We'll find a way to map this
+  uid: "4TRCJfclhqf0vR4u4CaGuvMZOMI2"
 };
 
 export const SUBSCRIPTION_CONFIG = {
