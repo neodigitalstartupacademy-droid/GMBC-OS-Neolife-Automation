@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 
+const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_TOTAL_LENGTH = 20000;
@@ -48,17 +49,30 @@ function json(statusCode: number, body: Record<string, unknown>) {
 export default async (request: Request): Promise<Response> => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed" });
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json(503, { error: "AI service is not configured" });
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_BODY_BYTES) return json(413, { error: "Request body is too large" });
+
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return json(400, { error: "Unable to read request body" });
+  }
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+    return json(413, { error: "Request body is too large" });
+  }
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody);
   } catch {
     return json(400, { error: "Invalid JSON body" });
   }
 
-  if (!body || typeof body !== "object") return json(400, { error: "Invalid request body" });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return json(503, { error: "AI service is not configured" });
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json(400, { error: "Invalid request body" });
   const payload = body as { messages?: unknown; country?: unknown };
   if (!Array.isArray(payload.messages) || payload.messages.length < 1 || payload.messages.length > MAX_MESSAGES) {
     return json(400, { error: "Messages must contain between 1 and 20 items" });
@@ -67,7 +81,7 @@ export default async (request: Request): Promise<Response> => {
   let totalLength = 0;
   const history = [];
   for (const item of payload.messages) {
-    if (!item || typeof item !== "object") return json(400, { error: "Invalid message" });
+    if (!item || typeof item !== "object" || Array.isArray(item)) return json(400, { error: "Invalid message" });
     const message = item as { role?: unknown; content?: unknown };
     if ((message.role !== "user" && message.role !== "model") || typeof message.content !== "string") {
       return json(400, { error: "Invalid message format" });
@@ -81,7 +95,7 @@ export default async (request: Request): Promise<Response> => {
 
   const country = typeof payload.country === "string" ? payload.country.trim().slice(0, 80) : "";
   const systemInstruction = SYSTEM_INSTRUCTIONS + (country
-    ? `\\n\\nCONTEXT: The user is in ${country}. Adapt recommendations to their context.`
+    ? `\n\nCONTEXT: The user is in ${country}. Adapt recommendations to their context.`
     : "");
 
   try {
