@@ -64,7 +64,7 @@ export default async (request: Request): Promise<Response> => {
   if (declaredLength > MAX_BODY_BYTES) return json(413, { error: "Request body is too large" });
 
   const limitedBody = await readLimitedBody(request, MAX_BODY_BYTES);
-  if (!limitedBody.ok) {
+  if (limitedBody.ok === false) {
     return limitedBody.reason === "too_large"
       ? json(413, { error: "Request body is too large" })
       : json(400, { error: "Unable to read request body" });
