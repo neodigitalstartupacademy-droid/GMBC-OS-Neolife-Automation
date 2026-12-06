@@ -26,7 +26,7 @@ CONVERSION FLOW:
 1. If user is interested in HEALTH/PRODUCTS:
    - Briefly educate on cellular nutrition.
    - Recommend specific NeoLife products.
-   - Guide them to the Catalog page or WhatsApp (https://wa.me/2290195388292).
+   - Guide them to the Catalog page or WhatsApp (https://wa.me/2290197174548).
 2. If user is interested in INCOME/BUSINESS:
    - Introduce the "Pack Automate" (Le Starter Croissance).
    - Pricing: 10,000 FCFA / month.
