@@ -4,7 +4,7 @@ const SPREADSHEET_ID = '1uc-scY7p5JiVi3z2SMXC3imE7PDW2AXrqUT_Jz2iALU';
 export async function appendLeadToSheet(accessToken: string, leadData: any) {
   try {
     const response = await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/Page1!A:E:append?valueInputOption=USER_ENTERED`,
+      `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/Page1!A:F:append?valueInputOption=USER_ENTERED`,
       {
         method: 'POST',
         headers: {
