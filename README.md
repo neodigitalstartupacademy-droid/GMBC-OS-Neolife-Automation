@@ -14,10 +14,10 @@ Ne jamais ajouter la clé Gemini à une variable préfixée `VITE_`, au code cli
 
 ## Fonctions serveur
 
-- `POST /.netlify/functions/coach-response` : génération des réponses du chat. Endpoint encore public : une limitation de débit et un quota durables sont requis avant toute exposition publique.
-- `POST /.netlify/functions/generate-announcement` : génération des annonces. Exige un jeton Firebase valide et vérifie le marqueur `admins/{uid}` via les règles Firestore avant d'appeler Gemini.
+- `POST /.netlify/functions/coach-response` : génération des réponses du chat. Protégé par la limitation native Netlify à 10 requêtes par minute et par IP/domaine.
+- `POST /.netlify/functions/generate-announcement` : génération des annonces. Exige un jeton Firebase valide, vérifie le marqueur `admins/{uid}` via les règles Firestore et applique une limite native Netlify de 5 requêtes par minute et par IP/domaine avant d'appeler Gemini.
 
-Les deux fonctions appliquent une limite de taille en lecture progressive du flux HTTP, valident les entrées et ne renvoient pas les détails internes des erreurs du fournisseur.
+Les deux fonctions appliquent aussi une limite de taille en lecture progressive du flux HTTP, valident les entrées et ne renvoient pas les détails internes des erreurs du fournisseur. La limitation Netlify est appliquée au niveau de la plateforme après déploiement ; elle doit être vérifiée dans les journaux du déploiement.
 
 ## Configuration Netlify
 
@@ -38,7 +38,7 @@ Ne pas préfixer ces variables par `VITE_`. La clé Firebase Web est publique pa
 
 Cette branche est une préparation technique, pas une autorisation de déploiement. Avant d'exposer les fonctions, il faut encore :
 
-1. Ajouter une protection anti-abus durable (limitation de débit / quota) au chat public.
+1. Vérifier en prévisualisation que les limites natives Netlify sont reconnues et renvoient bien HTTP 429 au-delà des seuils ; elles ne constituent pas un quota financier absolu.
 2. Ajouter des tests automatisés pour l'authentification administrateur et les limites de requêtes.
 3. Exécuter le lint, le build et les tests sur une prévisualisation isolée.
 4. Vérifier les autres flux Firebase et les règles de sécurité, notamment la création publique de prospects et l'exposition des profils.
