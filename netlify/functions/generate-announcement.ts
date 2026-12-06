@@ -6,6 +6,7 @@ const MAX_BODY_BYTES = 4 * 1024;
 
 export const config = {
   path: "/.netlify/functions/generate-announcement",
+  method: "POST",
   rateLimit: {
     windowLimit: 5,
     windowSize: 60,
