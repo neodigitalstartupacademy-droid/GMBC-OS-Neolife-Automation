@@ -5,6 +5,7 @@ const MAX_BODY_BYTES = 32 * 1024;
 
 export const config = {
   path: "/.netlify/functions/coach-response",
+  method: "POST",
   rateLimit: {
     windowLimit: 10,
     windowSize: 60,
@@ -100,7 +101,9 @@ export default async (request: Request): Promise<Response> => {
     history.push({ role: message.role, parts: [{ text: content }] });
   }
 
-  const country = typeof payload.country === "string" ? payload.country.trim().slice(0, 80) : "";
+  const country = typeof payload.country === "string"
+    ? payload.country.replace(/[^\\p{L}\\p{M}\\s\x27-]/gu, "").trim().slice(0, 80)
+    : "";
   const systemInstruction = SYSTEM_INSTRUCTIONS + (country
     ? `\n\nCONTEXT: The user is in ${country}. Adapt recommendations to their context.`
     : "");
